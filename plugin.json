@@ -1,0 +1,10 @@
+{
+  "name": "DeckLocal",
+  "author": "Gerardo A. Bolanos",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["library", "utility"],
+    "description": "Show locally installed games in your Steam Deck home carousel. Your Deck. Your games. No clutter."
+  }
+}

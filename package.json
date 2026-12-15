@@ -1,0 +1,33 @@
+{
+  "name": "decklocal",
+  "version": "0.1.0",
+  "description": "Your Deck. Your games. No clutter.",
+  "type": "module",
+  "author": "Gerardo A. Bolanos",
+  "license": "MIT",
+  "packageManager": "pnpm@9.15.9",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "rollup -c",
+    "watch": "rollup -c -w",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts tests/*.test.tsx",
+    "check": "pnpm typecheck && pnpm test && pnpm build",
+    "package": "pnpm check && node scripts/package.mjs"
+  },
+  "dependencies": { "@decky/api": "1.2.0", "react-icons": "5.3.0", "tslib": "2.7.0" },
+  "devDependencies": {
+    "@decky/rollup": "1.0.2",
+    "@decky/ui": "5.0.4",
+    "@types/node": "22.10.2",
+    "@types/react": "19.1.1",
+    "@types/react-dom": "19.1.1",
+    "@types/react-test-renderer": "19.1.0",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "react-test-renderer": "19.1.1",
+    "rollup": "4.53.3",
+    "tsx": "4.20.6",
+    "typescript": "5.6.2"
+  }
+}
