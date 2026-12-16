@@ -35,7 +35,6 @@ function EmptyCarousel() {
 
 export default definePlugin(() => {
   const controller = new Controller({
-    // Access inside the guarded methods: obtaining localStorage can itself throw.
     getItem: key => window.localStorage.getItem(key),
     setItem: (key, value) => window.localStorage.setItem(key, value),
   }, onFailure => {

@@ -3,8 +3,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { createElement, memo, useRef, useState, type ReactNode } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-// Load Decky's actual chain-aware patcher without initializing its Steam-dependent UI.
-// The package ships ESM without type:module; load this dependency-free file as ESM.
+// Load Decky's real patcher without its Steam-dependent UI.
 const patcherSource = readFileSync(new URL(import.meta.resolve("@decky/ui/dist/utils/patcher.js")), "utf8");
 const { afterPatch }: typeof import("@decky/ui/dist/utils/patcher.js") =
   await import(`data:text/javascript;base64,${Buffer.from(patcherSource).toString("base64")}`);
