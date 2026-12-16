@@ -1,7 +1,7 @@
 import { definePlugin, routerHook } from "@decky/api";
 import { afterPatch, ButtonItem, Navigation, PanelSection, PanelSectionRow, ToggleField } from "@decky/ui";
 import { useSyncExternalStore } from "react";
-import { FaGamepad } from "react-icons/fa";
+import { Logo } from "./logo.js";
 import { Controller } from "./controller.js";
 import { installHomeFilter, type HomeEnvironment } from "./homePatch.js";
 
@@ -51,7 +51,7 @@ export default definePlugin(() => {
   console.info("[DeckLocal] Initialized (home carousel only)");
   return {
     name: "DeckLocal",
-    icon: <FaGamepad />,
+    icon: <Logo />,
     content: <Settings controller={controller} />,
     onDismount() {
       controller.dispose();
