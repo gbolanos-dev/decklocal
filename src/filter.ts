@@ -1,5 +1,11 @@
 // All fields are optional in Steam's protobuf (CAppOverview_PerClientData).
 export interface AppOverview {
+  appid?: number;
+  app_type?: number;
+  minutes_playtime_forever?: number;
+  rt_last_time_locally_played?: number;
+  rt_purchased_time?: number;
+  rt_last_time_played_or_installed?: number;
   local_per_client_data?: { clientid?: string; installed?: boolean };
 }
 
@@ -7,6 +13,8 @@ export interface AppStore {
   m_bIsInitialized: boolean;
   GetAppOverviewByAppID(appid: number): AppOverview | null | undefined;
 }
+
+export const CAROUSEL_SIZE = 20;
 
 export class CompatibilityError extends Error {}
 
@@ -33,4 +41,24 @@ export function filterLocalGames(games: readonly number[], store: AppStore): num
     if (local.installed) kept.push(appid);
   }
   return kept;
+}
+
+// Steam's carousel ordering and app/tool rule, from its library home component.
+function recency(app: AppOverview): number {
+  const installed = app.local_per_client_data?.installed ? app.rt_last_time_played_or_installed || 0 : 0;
+  return Math.max(app.rt_last_time_locally_played || 0, app.rt_purchased_time || 0, installed);
+}
+
+function isUnplayedTool(app: AppOverview): boolean {
+  return (app.app_type === 2 || app.app_type === 4) && !((app.minutes_playtime_forever ?? 0) > 0);
+}
+
+export function backfillLocalGames(games: readonly number[], localGames: readonly AppOverview[]): number[] {
+  const shown = new Set(games);
+  const extra = localGames
+    .filter(app => Number.isSafeInteger(app.appid) && app.appid! > 0 && !shown.has(app.appid!)
+      && app.local_per_client_data?.installed && !isUnplayedTool(app))
+    .sort((a, b) => recency(b) - recency(a))
+    .map(app => app.appid!);
+  return games.concat(extra.slice(0, Math.max(0, CAROUSEL_SIZE - games.length)));
 }

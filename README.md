@@ -28,7 +28,7 @@ Requires Decky Loader 3.x and a Steam client that supports `@decky/ui` 5.x.
 
 ## Known limitations
 
-- The carousel may show fewer cards; it doesn't backfill with other local games
+- Backfill follows Steam's current carousel ordering; a Steam update could change it
 - A Steam client update can break the filter. It then falls back to the normal carousel and logs `[DeckLocal]` to the console
 
 MIT licensed. Template attribution in `THIRD_PARTY_NOTICES.md`.

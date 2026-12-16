@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CompatibilityError, filterLocalGames, isGameList, type AppStore } from "../src/filter.js";
+import {
+  backfillLocalGames, CAROUSEL_SIZE, CompatibilityError, filterLocalGames, isGameList, type AppOverview, type AppStore,
+} from "../src/filter.js";
 
 const apps = new Map([
   [1, { installed: true, local_per_client_data: { clientid: "0", installed: true }, storage: "internal" }],
@@ -70,4 +72,36 @@ test("every per-client shape allowed by Steam's protobuf is handled without fail
 test("rejects unsupported game-list shapes", () => {
   for (const invalid of [null, {}, ["1"], [-1], [NaN], [1.5]]) assert.equal(isGameList(invalid), false);
   assert.equal(isGameList([1, 0, 2]), true);
+});
+
+const local = (appid: number, extra: Partial<AppOverview> = {}): AppOverview =>
+  ({ appid, local_per_client_data: { clientid: "0", installed: true }, ...extra });
+
+test("backfill appends unshown local games in Steam's recency order", () => {
+  const pool = [
+    local(10, { rt_last_time_locally_played: 100 }),
+    local(11, { rt_purchased_time: 300 }),
+    local(12, { rt_last_time_played_or_installed: 200 }),
+    local(1, { rt_last_time_locally_played: 999 }),
+  ];
+  assert.deepEqual(backfillLocalGames([1, 0, 4], pool), [1, 0, 4, 11, 12, 10]);
+});
+
+test("backfill skips uninstalled, invalid and unplayed tool entries", () => {
+  const pool = [
+    local(20, { local_per_client_data: { installed: false } }),
+    local(21, { app_type: 4 }),
+    local(22, { app_type: 4, minutes_playtime_forever: 5 }),
+    { rt_last_time_locally_played: 1 },
+    local(0),
+  ];
+  assert.deepEqual(backfillLocalGames([1], pool), [1, 22]);
+});
+
+test("backfill stops at Steam's carousel size", () => {
+  const pool = Array.from({ length: 40 }, (_, i) => local(100 + i));
+  const result = backfillLocalGames([1, 3], pool);
+  assert.equal(result.length, CAROUSEL_SIZE);
+  assert.deepEqual(result.slice(0, 2), [1, 3]);
+  assert.deepEqual(backfillLocalGames([1], []), [1]);
 });

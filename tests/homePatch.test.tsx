@@ -19,7 +19,12 @@ function fixture() {
   const routes = new Set<RoutePatch>();
   const appStore = { m_bIsInitialized: true, GetAppOverviewByAppID: (id: number) => installed.has(id)
     ? { local_per_client_data: { clientid: "0", installed: installed.get(id)! } } : undefined };
-  const collectionStore = { calls: 0, OnAppOverviewChange(..._args: unknown[]) { this.calls++; return "native result"; } };
+  const localApps: object[] = [];
+  const collectionStore = {
+    calls: 0,
+    OnAppOverviewChange(..._args: unknown[]) { this.calls++; return "native result"; },
+    GetCollection: (id: string) => id === "local-install" ? { visibleApps: localApps } : undefined,
+  };
   const originalNotification = collectionStore.OnAppOverviewChange;
   function GameList({ games }: { games: number[]; onItemFocus: (id: number) => void; showFeaturedItem: boolean }) {
     return <div data-kind="carousel" data-games={games.join(",")} />;
@@ -57,7 +62,7 @@ function fixture() {
     for (const patch of routes) result = patch(result) as typeof result;
     return result.children;
   }
-  return { env, Home, RecentGames, installed, errors, routes, collectionStore, originalNotification, install, route,
+  return { env, Home, RecentGames, installed, localApps, errors, routes, collectionStore, originalNotification, install, route,
     setGames(value: number[]) { games = value; } };
 }
 
@@ -91,6 +96,16 @@ test("filters the home instance, preserves shared types and unrelated UI, restor
   stop();
   assert.deepEqual(f.errors, []);
   await act(async () => { renderer.unmount(); unrelated.unmount(); });
+});
+
+test("backfills from Local Games after hiding games", async t => {
+  t.mock.method(console, "debug", () => {});
+  const f = fixture();
+  f.localApps.push({ appid: 9, rt_last_time_locally_played: 5, local_per_client_data: { installed: true } });
+  const stop = f.install(); const renderer = await render(f.route());
+  assert.equal(listed(renderer), "1,3,4,9");
+  assert.equal(listed(renderer, "background"), "1,3,4,9");
+  await act(async () => { stop(); renderer.unmount(); });
 });
 
 test("reacts to an install/uninstall with an unchanged installed-game count", async t => {
