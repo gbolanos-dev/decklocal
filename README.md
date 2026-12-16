@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" width="96" alt="DeckLocal logo"></p>
+
 # DeckLocal
 
 **Your Deck. Your games. No clutter.**
