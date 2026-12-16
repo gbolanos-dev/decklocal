@@ -1,5 +1,3 @@
-// Monochrome menu icon (inherits currentColor like Decky's other icons).
-// The colored version for the README lives in assets/logo.svg.
 export const Logo = () => (
   <svg viewBox="0 0 64 64" width="1em" height="1em" fill="currentColor" aria-hidden="true">
     <defs>

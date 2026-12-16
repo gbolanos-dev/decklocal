@@ -1,4 +1,4 @@
-/** Read-only subset verified in Steam's app overview implementation. */
+// All fields are optional in Steam's protobuf (CAppOverview_PerClientData).
 export interface AppOverview {
   local_per_client_data?: { clientid?: string; installed?: boolean };
 }
@@ -14,11 +14,9 @@ export function isGameList(value: unknown): value is number[] {
   return Array.isArray(value) && value.every(id => Number.isSafeInteger(id) && id >= 0);
 }
 
-/** Filter a copy, preserving Steam's order. Zero is Steam's running-game spacer. */
+// Appid 0 is Steam's running-game spacer.
 export function filterLocalGames(games: readonly number[], store: AppStore): number[] {
-  if (store.m_bIsInitialized !== true) {
-    throw new CompatibilityError("Steam's app metadata is not ready.");
-  }
+  if (store.m_bIsInitialized !== true) return games.slice();
   const kept: number[] = [];
   for (const [index, appid] of games.entries()) {
     if (appid === 0) {
@@ -29,14 +27,9 @@ export function filterLocalGames(games: readonly number[], store: AppStore): num
       continue;
     }
     const overview = store.GetAppOverviewByAppID(appid);
-    if (!overview) throw new CompatibilityError("Steam has no app metadata for a carousel game.");
-    // Steam's `local_per_client_data` is `per_client_data.find(clientid == "0")`: no record means
-    // the app has no installation on this device (e.g. only a remote PC reports it).
+    if (!overview) { kept.push(appid); continue; }
     const local = overview.local_per_client_data;
     if (local === undefined) continue;
-    if (typeof local.installed !== "boolean") {
-      throw new CompatibilityError("Local installation metadata has changed.");
-    }
     if (local.installed) kept.push(appid);
   }
   return kept;

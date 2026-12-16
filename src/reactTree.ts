@@ -2,7 +2,6 @@ import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 
 
 export type TreeElement = ReactElement<Record<string, unknown>>;
 
-/** Only visit already-rendered children; never execute components or mutate props. */
 export function mapElements(tree: ReactNode, visit: (element: TreeElement) => TreeElement): ReactNode {
   if (Array.isArray(tree)) {
     const mapped = tree.map(child => mapElements(child, visit));

@@ -33,7 +33,6 @@ function matches(type: unknown, ...tokens: string[]): boolean {
   return source !== undefined && tokens.every(token => source.includes(token));
 }
 
-/** Compact description of a component type for failure reports. */
 function describe(type: unknown, ...tokens: string[]): string {
   const render = renderFunction(type);
   const source = render?.toString() ?? "";
@@ -41,7 +40,7 @@ function describe(type: unknown, ...tokens: string[]): string {
   return `type=${kind}${render ? "" : "(no render fn)"}; ${tokens.map(t => `${t}:${source.includes(t)}`).join(", ")}`;
 }
 
-/** Source signatures are documented in docs/research.md; minified names are never used. */
+// Matches on Steam's localization keys and prop names, never minified identifiers.
 export function installHomeFilter(env: HomeEnvironment, onFailure: (error: unknown) => void): () => void {
   const patches: Patch[] = [];
   const listeners = new Set<() => void>();
@@ -59,7 +58,6 @@ export function installHomeFilter(env: HomeEnvironment, onFailure: (error: unkno
   const fail = (error: unknown) => {
     if (failed || disposed) return;
     failed = true;
-    // Do not set React state or change routes from inside Steam's render.
     queueMicrotask(() => { if (!disposed) onFailure(error); });
   };
   const subscribe = (listener: () => void) => {
@@ -92,7 +90,7 @@ export function installHomeFilter(env: HomeEnvironment, onFailure: (error: unkno
       const key = `decklocal-${filtered.join(",")}`;
       return mapElements(tree, element => {
         if (element !== carousel && !background.includes(element)) return element;
-        // Remount on a membership change so focus/background cannot point to a hidden game.
+        // New key remounts so focus can't land on a hidden game.
         return cloneElement(element, { games: filtered, key: `${key}-${element === carousel ? "games" : "background"}` });
       });
     } catch (error) {
@@ -106,7 +104,7 @@ export function installHomeFilter(env: HomeEnvironment, onFailure: (error: unkno
     if (cached) return cached;
     const original = renderFunction(type);
     if (!original) throw new CompatibilityError("Steam's home component type has changed.");
-    // Patch our own holder, never Steam's shared function or memo object.
+    // Patch a copy, never Steam's shared component.
     const holder = { render: original };
     patches.push(env.afterPatch(holder, "render", (_args, tree: ReactNode) => {
       if (disposed || failed) return tree;
@@ -144,7 +142,6 @@ export function installHomeFilter(env: HomeEnvironment, onFailure: (error: unkno
       if (!isValidElement<Record<string, unknown>>(route.children)) {
         throw new CompatibilityError("The home route is not a React element.");
       }
-      // Decky normally inserts a function wrapper around the real home component.
       const transform = matches(route.children.type, "HomeTabsActive", "HomeActiveTab")
         ? patchHomeOutput : patchRouteOutput(route.children.type);
       return { ...route, children: withType(route.children, transform) };
@@ -157,7 +154,6 @@ export function installHomeFilter(env: HomeEnvironment, onFailure: (error: unkno
   function dispose(): void {
     if (disposed) return;
     disposed = true;
-    // Mounted copies become native pass-throughs even if a later cleanup fails.
     notify();
     if (registered) {
       try { env.router.removePatch(HOME_ROUTE, routePatch); }
@@ -177,7 +173,6 @@ export function installHomeFilter(env: HomeEnvironment, onFailure: (error: unkno
       || typeof env.collectionStore?.OnAppOverviewChange !== "function") {
       throw new CompatibilityError("Steam's library metadata API is unavailable.");
     }
-    // This is a read-through notification, not a replacement for Steam's native callback.
     patches.push(env.afterPatch(env.collectionStore, "OnAppOverviewChange", (_args, result) => {
       if (!pending && !disposed && !failed) {
         pending = true;

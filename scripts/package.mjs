@@ -1,5 +1,3 @@
-// Builds out/DeckLocal.zip in the layout Decky's "Install from ZIP" expects:
-// DeckLocal/{dist/index.js, plugin.json, package.json, LICENSE, README.md}
 import { cpSync, mkdirSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 

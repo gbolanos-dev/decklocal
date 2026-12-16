@@ -3,8 +3,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { createElement, memo, useRef, useState, type ReactNode } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-// Load Decky's actual chain-aware patcher without initializing its Steam-dependent UI.
-// The package ships ESM without type:module; load this dependency-free file as ESM.
+// Load Decky's real patcher without its Steam-dependent UI.
 const patcherSource = readFileSync(new URL(import.meta.resolve("@decky/ui/dist/utils/patcher.js")), "utf8");
 const { afterPatch }: typeof import("@decky/ui/dist/utils/patcher.js") =
   await import(`data:text/javascript;base64,${Buffer.from(patcherSource).toString("base64")}`);
@@ -115,14 +114,14 @@ test("empty filtered carousel has an escape to Library", async t => {
   await act(async () => { stop(); renderer.unmount(); });
 });
 
-test("unknown metadata restores native rendering and removes the session", async t => {
+test("an app with no overview stays visible and filtering keeps running", async t => {
   t.mock.method(console, "debug", () => {});
-  const f = fixture(); f.installed.delete(2); f.install(); const renderer = await render(f.route());
-  assert.equal(listed(renderer), "1,2,3,4");
-  assert.equal(f.errors.length, 1);
-  assert.equal(f.routes.size, 0);
-  assert.equal(f.collectionStore.OnAppOverviewChange, f.originalNotification);
-  await act(async () => { renderer.unmount(); });
+  const f = fixture(); f.installed.delete(2); f.installed.set(4, false);
+  const stop = f.install(); const renderer = await render(f.route());
+  assert.equal(listed(renderer), "1,2,3");
+  assert.equal(f.errors.length, 0);
+  assert.equal(f.routes.size, 1);
+  await act(async () => { stop(); renderer.unmount(); });
 });
 
 test("unexpected home layout fails open once", async t => {

@@ -12,7 +12,6 @@ export interface SettingsSnapshot {
 export type InstallFilter = (onFailure: (error: unknown) => void) => () => void;
 export type LogError = (message: string, error: unknown) => void;
 
-/** Owns the preference and exactly one reversible filtering session. */
 export class Controller {
   private snapshot: SettingsSnapshot = { enabled: false, error: null, storageWarning: null };
   private listeners = new Set<() => void>();
