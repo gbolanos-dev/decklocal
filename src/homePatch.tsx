@@ -33,6 +33,14 @@ function matches(type: unknown, ...tokens: string[]): boolean {
   return source !== undefined && tokens.every(token => source.includes(token));
 }
 
+/** Compact description of a component type for failure reports. */
+function describe(type: unknown, ...tokens: string[]): string {
+  const render = renderFunction(type);
+  const source = render?.toString() ?? "";
+  const kind = type === null ? "null" : typeof type === "object" ? "object" : typeof type;
+  return `type=${kind}${render ? "" : "(no render fn)"}; ${tokens.map(t => `${t}:${source.includes(t)}`).join(", ")}`;
+}
+
 /** Source signatures are documented in docs/research.md; minified names are never used. */
 export function installHomeFilter(env: HomeEnvironment, onFailure: (error: unknown) => void): () => void {
   const patches: Patch[] = [];
@@ -117,16 +125,18 @@ export function installHomeFilter(env: HomeEnvironment, onFailure: (error: unkno
 
   function patchHomeOutput(tree: ReactNode): ReactNode {
     const targets = elementsIn(tree, element => matches(element.type, "#Showcase_RecentGames", "showBackground", "refOnItemFocus"));
-    if (targets.length !== 1) throw new CompatibilityError("Couldn't identify Steam's recent-games component.");
+    if (targets.length !== 1) throw new CompatibilityError(`Couldn't identify Steam's recent-games component (${targets.length} found).`);
     return mapElements(tree, element => element === targets[0]
       ? withType(element, output => <FilteredCarousel tree={output} />) : element);
   }
 
-  function patchRouteOutput(tree: ReactNode): ReactNode {
+  const patchRouteOutput = (routeType: unknown) => (tree: ReactNode): ReactNode => {
     const targets = elementsIn(tree, element => matches(element.type, "HomeTabsActive", "HomeActiveTab"));
-    if (targets.length !== 1) throw new CompatibilityError("Couldn't identify Steam's home component.");
+    if (targets.length !== 1) {
+      throw new CompatibilityError(`Couldn't identify Steam's home component (${targets.length} found; route ${describe(routeType, "HomeTabsActive", "HomeActiveTab")}).`);
+    }
     return mapElements(tree, element => element === targets[0] ? withType(element, patchHomeOutput) : element);
-  }
+  };
 
   const routePatch: RoutePatch = route => {
     if (disposed || failed) return route;
@@ -136,7 +146,7 @@ export function installHomeFilter(env: HomeEnvironment, onFailure: (error: unkno
       }
       // Decky normally inserts a function wrapper around the real home component.
       const transform = matches(route.children.type, "HomeTabsActive", "HomeActiveTab")
-        ? patchHomeOutput : patchRouteOutput;
+        ? patchHomeOutput : patchRouteOutput(route.children.type);
       return { ...route, children: withType(route.children, transform) };
     } catch (error) {
       fail(error);
