@@ -115,14 +115,14 @@ test("empty filtered carousel has an escape to Library", async t => {
   await act(async () => { stop(); renderer.unmount(); });
 });
 
-test("unknown metadata restores native rendering and removes the session", async t => {
+test("an app with no overview stays visible and filtering keeps running", async t => {
   t.mock.method(console, "debug", () => {});
-  const f = fixture(); f.installed.delete(2); f.install(); const renderer = await render(f.route());
-  assert.equal(listed(renderer), "1,2,3,4");
-  assert.equal(f.errors.length, 1);
-  assert.equal(f.routes.size, 0);
-  assert.equal(f.collectionStore.OnAppOverviewChange, f.originalNotification);
-  await act(async () => { renderer.unmount(); });
+  const f = fixture(); f.installed.delete(2); f.installed.set(4, false);
+  const stop = f.install(); const renderer = await render(f.route());
+  assert.equal(listed(renderer), "1,2,3");
+  assert.equal(f.errors.length, 0);
+  assert.equal(f.routes.size, 1);
+  await act(async () => { stop(); renderer.unmount(); });
 });
 
 test("unexpected home layout fails open once", async t => {
