@@ -28,10 +28,14 @@ export function filterLocalGames(games: readonly number[], store: AppStore): num
       if (kept.length === 1) kept.push(0);
       continue;
     }
-    const local = store.GetAppOverviewByAppID(appid)?.local_per_client_data;
-    // Missing data is not evidence that a game is uninstalled. Restore native UI.
-    if (local?.clientid !== "0" || typeof local.installed !== "boolean") {
-      throw new CompatibilityError("Local installation metadata is unavailable or has changed.");
+    const overview = store.GetAppOverviewByAppID(appid);
+    if (!overview) throw new CompatibilityError("Steam has no app metadata for a carousel game.");
+    // Steam's `local_per_client_data` is `per_client_data.find(clientid == "0")`: no record means
+    // the app has no installation on this device (e.g. only a remote PC reports it).
+    const local = overview.local_per_client_data;
+    if (local === undefined) continue;
+    if (typeof local.installed !== "boolean") {
+      throw new CompatibilityError("Local installation metadata has changed.");
     }
     if (local.installed) kept.push(appid);
   }
