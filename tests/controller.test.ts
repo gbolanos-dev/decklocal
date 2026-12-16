@@ -80,5 +80,25 @@ test("subscriptions are removable and no settings writes happen after unload", (
   assert.equal(notifications, 1);
   controller.dispose();
   controller.setEnabled(true);
-  assert.equal(saved.value, '{"enabled":false}');
+  assert.equal(saved.value, '{"enabled":false,"mode":"installed"}');
+});
+
+test("mode defaults to installed, persists, and restarts filtering with the new mode", () => {
+  const saved = storage('{"enabled":true}');
+  const modes: string[] = [];
+  let cleanups = 0;
+  const controller = new Controller(saved, (_fail, mode) => { modes.push(mode); return () => { cleanups++; }; }, () => {});
+  assert.equal(controller.getSnapshot().mode, "installed");
+  controller.start();
+  controller.setMode("remote-only");
+  controller.setMode("remote-only");
+  assert.deepEqual(modes, ["installed", "remote-only"]);
+  assert.equal(cleanups, 1);
+  assert.deepEqual(JSON.parse(saved.value!), { enabled: true, mode: "remote-only" });
+  controller.dispose();
+  const reloaded = new Controller(saved, () => () => {}, () => {});
+  assert.equal(reloaded.getSnapshot().mode, "remote-only");
+  const invalid = new Controller(storage('{"enabled":true,"mode":"other"}'), () => () => {}, () => {});
+  assert.equal(invalid.getSnapshot().mode, "installed");
+  assert.equal(invalid.getSnapshot().enabled, false);
 });

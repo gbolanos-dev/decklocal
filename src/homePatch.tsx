@@ -4,7 +4,9 @@ import {
   cloneElement, createElement, isValidElement, useSyncExternalStore,
   type ComponentType, type ReactNode,
 } from "react";
-import { CompatibilityError, filterLocalGames, isGameList, type AppStore } from "./filter.js";
+import {
+  backfillLocalGames, CompatibilityError, filterGames, isGameList, type AppOverview, type AppStore, type FilterMode,
+} from "./filter.js";
 import { elementsIn, mapElements, type TreeElement } from "./reactTree.js";
 
 export const HOME_ROUTE = "/library/home";
@@ -16,7 +18,11 @@ export interface HomeEnvironment {
   router: Pick<RouterHook, "addPatch" | "removePatch">;
   afterPatch: typeof DeckyAfterPatch;
   appStore: AppStore;
-  collectionStore: { OnAppOverviewChange: (...args: unknown[]) => unknown };
+  collectionStore: {
+    OnAppOverviewChange: (...args: unknown[]) => unknown;
+    GetCollection?: (id: string) => { visibleApps?: unknown } | null | undefined;
+  };
+  mode: FilterMode;
   emptyState: ReactNode;
   logError: (message: string, error: unknown) => void;
 }
@@ -66,6 +72,15 @@ export function installHomeFilter(env: HomeEnvironment, onFailure: (error: unkno
   };
   const getRevision = () => revision;
 
+  const localGames = (): AppOverview[] => {
+    try {
+      const apps = env.collectionStore.GetCollection?.("local-install")?.visibleApps;
+      return Array.isArray(apps) ? apps : [];
+    } catch {
+      return [];
+    }
+  };
+
   function FilteredCarousel({ tree }: { tree: ReactNode }) {
     useSyncExternalStore(subscribe, getRevision);
     if (disposed || failed) return tree;
@@ -84,8 +99,9 @@ export function installHomeFilter(env: HomeEnvironment, onFailure: (error: unkno
         || element.props.games.some((id, index) => id !== original[index]))) {
         throw new CompatibilityError("The carousel background layout has changed.");
       }
-      const filtered = filterLocalGames(original, env.appStore);
+      let filtered = filterGames(original, env.appStore, env.mode);
       if (filtered.length === original.length) return tree;
+      filtered = backfillLocalGames(filtered, localGames());
       if (!filtered.length) return env.emptyState;
       const key = `decklocal-${filtered.join(",")}`;
       return mapElements(tree, element => {
