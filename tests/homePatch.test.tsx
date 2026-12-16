@@ -47,7 +47,7 @@ function fixture() {
   });
   function DeckyWrapper() { return <Home />; }
   const env: HomeEnvironment = {
-    afterPatch, appStore, collectionStore,
+    afterPatch, appStore, collectionStore, mode: "installed",
     router: {
       addPatch(path, patch) { assert.equal(path, HOME_ROUTE); routes.add(patch); return patch; },
       removePatch(path, patch) { assert.equal(path, HOME_ROUTE); routes.delete(patch); },

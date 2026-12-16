@@ -5,7 +5,7 @@ import {
   type ComponentType, type ReactNode,
 } from "react";
 import {
-  backfillLocalGames, CompatibilityError, filterLocalGames, isGameList, type AppOverview, type AppStore,
+  backfillLocalGames, CompatibilityError, filterGames, isGameList, type AppOverview, type AppStore, type FilterMode,
 } from "./filter.js";
 import { elementsIn, mapElements, type TreeElement } from "./reactTree.js";
 
@@ -22,6 +22,7 @@ export interface HomeEnvironment {
     OnAppOverviewChange: (...args: unknown[]) => unknown;
     GetCollection?: (id: string) => { visibleApps?: unknown } | null | undefined;
   };
+  mode: FilterMode;
   emptyState: ReactNode;
   logError: (message: string, error: unknown) => void;
 }
@@ -98,7 +99,7 @@ export function installHomeFilter(env: HomeEnvironment, onFailure: (error: unkno
         || element.props.games.some((id, index) => id !== original[index]))) {
         throw new CompatibilityError("The carousel background layout has changed.");
       }
-      let filtered = filterLocalGames(original, env.appStore);
+      let filtered = filterGames(original, env.appStore, env.mode);
       if (filtered.length === original.length) return tree;
       filtered = backfillLocalGames(filtered, localGames());
       if (!filtered.length) return env.emptyState;

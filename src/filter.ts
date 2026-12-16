@@ -6,8 +6,14 @@ export interface AppOverview {
   rt_last_time_locally_played?: number;
   rt_purchased_time?: number;
   rt_last_time_played_or_installed?: number;
-  local_per_client_data?: { clientid?: string; installed?: boolean };
+  local_per_client_data?: ClientData;
+  per_client_data?: ClientData[];
 }
+
+interface ClientData { clientid?: string; installed?: boolean }
+
+export type FilterMode = "installed" | "remote-only";
+export const FILTER_MODES: readonly FilterMode[] = ["installed", "remote-only"];
 
 export interface AppStore {
   m_bIsInitialized: boolean;
@@ -23,7 +29,7 @@ export function isGameList(value: unknown): value is number[] {
 }
 
 // Appid 0 is Steam's running-game spacer.
-export function filterLocalGames(games: readonly number[], store: AppStore): number[] {
+export function filterGames(games: readonly number[], store: AppStore, mode: FilterMode = "installed"): number[] {
   if (store.m_bIsInitialized !== true) return games.slice();
   const kept: number[] = [];
   for (const [index, appid] of games.entries()) {
@@ -36,11 +42,16 @@ export function filterLocalGames(games: readonly number[], store: AppStore): num
     }
     const overview = store.GetAppOverviewByAppID(appid);
     if (!overview) { kept.push(appid); continue; }
-    const local = overview.local_per_client_data;
-    if (local === undefined) continue;
-    if (local.installed) kept.push(appid);
+    if (!hides(overview, mode)) kept.push(appid);
   }
   return kept;
+}
+
+function hides(app: AppOverview, mode: FilterMode): boolean {
+  if (app.local_per_client_data?.installed) return false;
+  if (mode === "installed") return true;
+  const clients = Array.isArray(app.per_client_data) ? app.per_client_data : [];
+  return clients.some(client => client.installed && String(client.clientid) !== "0");
 }
 
 // Steam's carousel ordering and app/tool rule, from its library home component.

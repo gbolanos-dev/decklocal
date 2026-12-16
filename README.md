@@ -4,25 +4,26 @@
 
 **Your Deck. Your games. No clutter.**
 
-A [Decky Loader](https://decky.xyz) plugin that keeps your Steam Deck home carousel to games actually installed on the Deck.
+A [Decky Loader](https://decky.xyz) plugin that clears games you can't play from this Deck out of the home carousel.
 
 ## What it does
 
-- Shows only locally installed games in the home carousel, on internal storage or microSD
-- Hides games installed only on a remote PC, and uninstalled games
-- Keeps games installed on both
-- One toggle in the Decky menu: **Only show installed games**
+- Two modes:
+  - **Not installed on this Deck** (default): shows only games on internal storage or microSD
+  - **Installed only on another PC**: hides remote-only games, keeps uninstalled ones
+- Keeps games installed on both the Deck and a PC
+- Fills the carousel back up with your other local games, in Steam's order
 - Leaves collections, library membership and Remote Play untouched
 - Turn it off or uninstall it and Steam is back to normal
 
-> **Beta.** Built from Steam's client source and unit-tested, but not yet validated on hardware. Expect rough edges.
+> **Beta.** Tested on a Steam Deck on the Stable channel. Expect rough edges.
 
 ## Install
 
 1. Decky → gear → **General** → enable **Developer Mode**
 2. **Developer** → **Install Plugin from URL** (or **from ZIP**)
 3. Use the `DeckLocal.zip` from the latest [release](../../releases)
-4. Open DeckLocal in the Decky menu and switch the toggle on
+4. Open DeckLocal in the Decky menu, turn on **Filter home carousel** and pick what to hide
 
 Requires Decky Loader 3.x and a Steam client that supports `@decky/ui` 5.x.
 
