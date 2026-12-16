@@ -70,7 +70,8 @@ export class Controller {
     if (this.disposed) return;
     this.stopFiltering();
     this.logError("Filtering stopped; restoring Steam's carousel", error);
-    this.update({ error: "Filtering is unavailable on this Steam screen. Steam's normal carousel is restored. Turn the toggle off and on to retry." });
+    const reason = error instanceof Error ? ` Reason: ${error.message}` : "";
+    this.update({ error: `Filtering is unavailable on this Steam screen. Steam's normal carousel is restored. Turn the toggle off and on to retry.${reason}` });
   };
 
   setEnabled = (enabled: boolean): void => {
