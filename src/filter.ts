@@ -34,9 +34,8 @@ export function filterLocalGames(games: readonly number[], store: AppStore): num
     // the app has no installation on this device (e.g. only a remote PC reports it).
     const local = overview.local_per_client_data;
     if (local === undefined) continue;
-    if (typeof local.installed !== "boolean") {
-      throw new CompatibilityError("Local installation metadata has changed.");
-    }
+    // Steam itself only tests truthiness (`local_per_client_data?.installed`); the flag can be
+    // absent on a local record that isn't installed.
     if (local.installed) kept.push(appid);
   }
   return kept;

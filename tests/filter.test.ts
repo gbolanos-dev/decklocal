@@ -36,8 +36,12 @@ test("supports an empty local result", () => {
 test("missing or changed metadata fails open instead of guessing installation", () => {
   assert.throws(() => filterLocalGames([99], store), CompatibilityError);
   assert.throws(() => filterLocalGames([1], { ...store, m_bIsInitialized: false }), CompatibilityError);
-  for (const local of [{}, { clientid: "0" }, { clientid: "0", installed: "yes" }]) {
-    assert.throws(() => filterLocalGames([1], { ...store, GetAppOverviewByAppID: () => ({ local_per_client_data: local as never }) }), CompatibilityError);
+});
+
+test("a local record without an installed flag is not installed", () => {
+  for (const local of [{}, { clientid: "0" }, { clientid: "0", installed: undefined }]) {
+    const s: AppStore = { ...store, GetAppOverviewByAppID: id => id === 7 ? { local_per_client_data: local } : store.GetAppOverviewByAppID(id) };
+    assert.deepEqual(filterLocalGames([1, 7], s), [1]);
   }
 });
 
